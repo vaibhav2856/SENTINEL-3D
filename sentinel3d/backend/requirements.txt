@@ -1,0 +1,15 @@
+# CPU-only Python AI backend dependencies.
+# PyTorch CPU wheels are installed separately by the Dockerfile.
+numpy==1.26.4
+opencv-python>=4.10,<5
+ultralytics>=8.3.0
+insightface==0.7.3
+onnxruntime>=1.18,<2
+onnx>=1.16,<2
+openvino>=2025.0,<2027
+Pillow>=10.0
+starlette>=0.40
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+requests>=2.31
+pyserial>=3.5
