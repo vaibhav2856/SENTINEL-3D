@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>SENTINEL 3D | Intelligent Surveillance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="loginLayer" class="login-layer">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">S3</div>
+      <p class="eyebrow">SECURE CLOUD CONSOLE</p>
+      <h1>SENTINEL <span>3D</span></h1>
+      <p class="muted login-copy">Connect to your cloud AI engine to open the surveillance workspace.</p>
+      <label for="apiBase">Vercel API gateway URL</label>
+      <input id="apiBase" type="url" placeholder="https://your-gateway.vercel.app" required>
+      <label for="accessPassword">Workspace password</label>
+      <input id="accessPassword" type="password" placeholder="Enter the server access password" required autocomplete="current-password">
+      <button class="btn btn-primary btn-wide" type="submit">CONNECT TO SENTINEL <span>→</span></button>
+      <p id="loginError" class="form-error" aria-live="polite"></p>
+      <p class="tiny muted">Your browser asks for webcam permission only when you start surveillance.</p>
+    </form>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark small">S3</div>
+        <div><div class="brand-title">SENTINEL <span>3D</span></div><div class="brand-subtitle">INTELLIGENT SURVEILLANCE &amp; RESPONSE SYSTEM</div></div>
+      </div>
+      <div class="topbar-right">
+        <span id="connectionBadge" class="status-pill offline"><i></i> CLOUD DISCONNECTED</span>
+        <span class="top-clock" id="clock">--:--:--</span>
+        <button id="settingsButton" class="icon-button" title="Connection settings" aria-label="Connection settings">⚙</button>
+        <button id="signOutButton" class="text-button">SIGN OUT</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="control-column">
+        <div class="section-heading"><span></span> CONTROL CENTRE</div>
+        <section class="panel control-panel">
+          <div class="field-group">
+            <label for="cameraLayout">Camera layout</label>
+            <select id="cameraLayout">
+              <option value="rgb">RGB only</option>
+              <option value="rgb-ir-r">RGB + IR (R)</option>
+              <option value="rgb-ir-pair">RGB + IR pair</option>
+              <option value="four">4-channel view</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="rgbDevice">RGB camera index / device</label>
+            <select id="rgbDevice"><option value="">Default browser camera</option></select>
+            <div class="field-hint">Camera access is provided by this browser, not by the cloud machine.</div>
+          </div>
+          <details class="settings-details" open>
+            <summary>Camera, AI &amp; Hardware settings</summary>
+            <div class="details-content">
+              <div class="field-group">
+                <label for="modelName">Segmentation model</label>
+                <select id="modelName"><option>yolo26n-seg.pt</option><option>yolo26s-seg.pt</option></select>
+              </div>
+              <div class="field-group">
+                <label for="yoloBackend">YOLO runtime</label>
+                <select id="yoloBackend"><option>PyTorch</option><option>OpenVINO</option></select>
+              </div>
+              <div class="field-group">
+                <label for="confidence">Detection confidence (<span id="confidenceValue">0.40</span>)</label>
+                <input id="confidence" type="number" min="0.05" max="0.99" step="0.01" value="0.40">
+              </div>
+              <div class="field-group">
+                <label for="matchThreshold">Face match threshold (<span id="thresholdValue">0.42</span>)</label>
+                <input id="matchThreshold" type="number" min="0.1" max="0.99" step="0.01" value="0.42">
+              </div>
+              <div class="field-group">
+                <label for="saveKey">Assigned Manual Save Key</label>
+                <input id="saveKey" type="text" maxlength="1" value="s">
+              </div>
+              <div class="field-group">
+                <label for="arduinoPort">Arduino USB Serial Port</label>
+                <input id="arduinoPort" type="text" value="COM4" placeholder="Choose with Connect Arduino">
+                <div class="field-hint">The browser connects to USB after you press Connect Arduino.</div>
+              </div>
+              <div class="field-group">
+                <label for="voiceMessage">Voice alert message</label>
+                <input id="voiceMessage" type="text" value="Alert! Unknown person detected.">
+              </div>
+              <div class="check-list">
+                <label class="check-row"><input id="ageGender" type="checkbox" checked><span>OpenVINO Age &amp; Gender estimation</span></label>
+                <label class="check-row"><input id="detectAnimals" type="checkbox" checked><span>Detect animals</span></label>
+                <label class="check-row"><input id="showMasks" type="checkbox" checked><span>Show segmentation masks</span></label>
+                <label class="check-row"><input id="allFeeds" type="checkbox"><span>Run AI on all connected feeds</span></label>
+                <label class="check-row"><input id="voiceEnabled" type="checkbox" checked><span>Voice alert for unknown person</span></label>
+              </div>
+            </div>
+          </details>
+          <div class="action-row">
+            <button id="startButton" class="btn btn-primary btn-wide">▶ START SURVEILLANCE</button>
+            <button id="stopButton" class="btn btn-danger btn-wide" disabled>■ STOP SURVEILLANCE</button>
+          </div>
+          <p id="controlMessage" class="control-message">Connect to the cloud backend to begin.</p>
+        </section>
+
+        <div class="section-heading"><span></span> ARDUINO HARDWARE LINK</div>
+        <section class="panel arduino-panel">
+          <div class="arduino-stats">
+            <div><span>PORT / STATUS</span><strong id="arduinoStatus">NOT CONNECTED</strong></div>
+            <div><span>SENT COMMAND</span><strong id="arduinoSent">0</strong></div>
+            <div><span>RETURNED VALUE</span><strong id="arduinoReturned">—</strong></div>
+          </div>
+          <button id="connectArduino" class="btn btn-outline btn-wide">⌁ CONNECT ARDUINO (USB)</button>
+          <div class="hardware-indicators"><span id="ledIndicator" class="indicator off">● GREEN LED (D9): OFF</span><span id="buzzerIndicator" class="indicator off">● BUZZER (D8): OFF</span></div>
+          <div class="arduino-actions">
+            <button data-arduino="1" class="btn btn-secondary">TEST 1<br><small>(KNOWN)</small></button>
+            <button data-arduino="2" class="btn btn-secondary">TEST 2<br><small>(5S)</small></button>
+            <button data-arduino="0" class="btn btn-secondary">CLEAR<br><small>(0)</small></button>
+          </div>
+          <p id="arduinoMessage" class="tiny muted">USB serial requires Chrome or Edge on HTTPS.</p>
+        </section>
+
+        <div class="section-heading"><span></span> PERSON DATABASE</div>
+        <section class="panel people-panel">
+          <details open>
+            <summary>＋ Upload known-person data</summary>
+            <form id="personForm" class="person-form">
+              <div class="field-group"><label for="personName">Person name</label><input id="personName" type="text" placeholder="e.g. Aarav Sharma" required></div>
+              <div class="field-group"><label for="personBatch">Batch / ID number</label><input id="personBatch" type="text" placeholder="e.g. B-204" required></div>
+              <div class="field-group"><label for="personImages">Reference face images</label><input id="personImages" type="file" accept="image/*" multiple required></div>
+              <button class="btn btn-primary btn-wide" type="submit">SAVE PERSON DATA</button>
+              <p id="personMessage" class="tiny muted"></p>
+            </form>
+          </details>
+          <details class="database-list"><summary>View known-person database (<span id="peopleCount">0</span>)</summary><div id="peopleList" class="people-list"><p class="tiny muted">No records loaded.</p></div></details>
+        </section>
+      </section>
+
+      <section class="selection-column">
+        <div class="section-heading"><span></span> SELECTED PERSON</div>
+        <section class="panel media-panel face-panel">
+          <div class="panel-title"><i></i> CROPPED FACE PHOTO</div>
+          <div class="media-placeholder face-placeholder" id="facePlaceholder">NO PERSON SELECTED</div>
+          <img id="faceImage" class="selected-image face-image hidden" alt="Selected face crop">
+        </section>
+        <section class="panel detail-panel">
+          <div class="panel-title"><i></i> DETAILS OF PERSON SELECTED</div>
+          <div class="detail-list">
+            <div><span>IDENTITY</span><strong id="detailName">—</strong></div>
+            <div><span>BATCH / ID</span><strong id="detailBatch">—</strong></div>
+            <div><span>CLASSIFICATION</span><strong id="detailStatus">—</strong></div>
+            <div><span>TRACK / CAMERA</span><strong id="detailTrack">—</strong></div>
+            <div><span>AGE ESTIMATE</span><strong id="detailAge">—</strong></div>
+            <div><span>GENDER ESTIMATE</span><strong id="detailGender">—</strong></div>
+            <div><span>DETECTION CONFIDENCE</span><strong id="detailConfidence">—</strong></div>
+            <div><span>FACE / MATCH SCORE</span><strong id="detailMatch">—</strong></div>
+          </div>
+        </section>
+        <div class="crop-grid">
+          <section class="panel media-panel"><div class="panel-title"><i></i> CROPPED PERSON</div><div class="media-placeholder crop-placeholder" id="bodyPlaceholder">WAITING</div><img id="bodyImage" class="selected-image hidden" alt="Selected person crop"></section>
+          <section class="panel media-panel"><div class="panel-title"><i></i> SEGMENTED PERSON</div><div class="media-placeholder crop-placeholder" id="segmentPlaceholder">WAITING</div><img id="segmentImage" class="selected-image hidden" alt="Selected person segmentation"></section>
+        </div>
+        <div class="selection-actions"><button id="saveImageButton" class="btn btn-primary" disabled>↓ SAVE IMAGE (S)</button><button id="clearSelectionButton" class="btn btn-secondary" disabled>CLEAR SELECTION</button></div>
+      </section>
+
+      <section class="camera-column">
+        <div class="workspace-heading"><div><div class="section-heading"><span></span> SURVEILLANCE WORKSPACE</div><p>Click any detected human in the live camera feed to freeze, crop and segment only that person. Press <b>S</b> to save manually.</p></div><div class="save-key-badge">SAVE KEY: <b id="saveKeyBadge">S</b> · 4-CHANNEL VIEW</div></div>
+        <div id="workspaceMessage" class="workspace-message">Connect to your cloud backend, then press Start Surveillance.</div>
+        <div class="camera-heading"><div class="section-heading"><span></span> LIVE CAMERA CHANNELS</div><span id="frameRateText" class="tiny muted">BROWSER CAMERA · CPU INFERENCE</span></div>
+        <div class="camera-grid">
+          <section class="panel camera-panel active-camera">
+            <div class="camera-panel-heading"><div><i></i> RGB CAMERA</div><span id="rgbState">STANDBY</span></div>
+            <div class="camera-view" id="rgbView"><img id="rgbStream" alt="Annotated RGB camera stream"><div class="camera-empty" id="rgbEmpty"><strong>RGB CAMERA</strong><span>CAMERA NOT CONNECTED</span></div></div>
+          </section>
+          <section class="panel camera-panel">
+            <div class="camera-panel-heading"><div><i></i> IR (R) CAMERA</div><span>STANDBY</span></div>
+            <div class="camera-view static-view"><span>CAMERA NOT CONNECTED</span></div>
+          </section>
+          <section class="panel camera-panel">
+            <div class="camera-panel-heading"><div><i></i> IR (L) CAMERA</div><span>STANDBY</span></div>
+            <div class="camera-view static-view"><span>CAMERA NOT CONNECTED</span></div>
+          </section>
+          <section class="panel camera-panel">
+            <div class="camera-panel-heading"><div><i></i> THERMAL CAMERA</div><span>STANDBY</span></div>
+            <div class="camera-view static-view"><span>CAMERA NOT CONNECTED</span></div>
+          </section>
+        </div>
+        <div class="metric-grid">
+          <section class="panel metric-card"><span>HUMANS IN VIEW</span><strong id="humansMetric">0</strong></section>
+          <section class="panel metric-card danger-metric"><span>UNKNOWN PERSONS</span><strong id="unknownMetric">0</strong></section>
+          <section class="panel metric-card warning-metric"><span>ANIMALS IN VIEW</span><strong id="animalsMetric">0</strong></section>
+        </div>
+      </section>
+
+      <section class="bottom-area">
+        <section class="events-section">
+          <div class="bottom-heading"><div class="section-heading"><span></span> AUTOMATIC EVENT LOG (CSV)</div><button id="downloadCsv" class="btn btn-secondary btn-small">↓ DOWNLOAD EVENT CSV</button></div>
+          <div class="table-wrap"><table><thead><tr><th>DATE &amp; TIME</th><th>EVENT</th><th>NAME</th><th>BATCH / ID</th><th>SPECIES</th><th>AGE</th><th>GENDER</th><th>ARDUINO VAL</th><th>SAVED IMAGE PATH</th></tr></thead><tbody id="eventsBody"><tr><td colspan="9" class="empty-cell">No events recorded yet.</td></tr></tbody></table></div>
+        </section>
+        <section class="panel system-panel"><div class="panel-title"><i></i> SYSTEM INFORMATION</div><ul>
+          <li>Human &amp; Animal Detection / Segmentation: <b id="systemModel">YOLO26n-seg</b></li>
+          <li>Face Recognition: InsightFace buffalo_l ONNX embeddings</li>
+          <li>Age &amp; Gender Estimation: OpenVINO / InsightFace gender-age</li>
+          <li>Voice Alert: Browser speech synthesis on unknown person</li>
+          <li>Arduino Output: Browser Web Serial bridge (local USB)</li>
+          <li>Deployment: Vercel frontend + CPU cloud Python AI engine</li>
+        </ul></section>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
